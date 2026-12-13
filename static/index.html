@@ -8,30 +8,43 @@
 :root{--bg:#fbfaf7;--fg:#16161a;--mute:#5b5b66;--card:#fff;--line:#d9d6cc;--acc:#0b4fd6;--accfg:#fff;--me:#e8eefc;--err:#b3261e}
 @media (prefers-color-scheme:dark){:root{--bg:#101114;--fg:#f2f1ec;--mute:#a4a4ae;--card:#1a1b20;--line:#33343b;--acc:#ffd23f;--accfg:#16161a;--me:#232a3d;--err:#ff8a80}}
 *{box-sizing:border-box}
-html,body{height:100%;margin:0}
-body{font:18px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--fg);display:flex;flex-direction:column;max-width:720px;margin:0 auto}
+[hidden]{display:none!important}
+html,body{min-height:100%;margin:0}
+body{font:18px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--fg);display:flex;flex-direction:column;max-width:720px;margin:0 auto;min-height:100dvh}
 header{padding:14px 16px 8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 h1{font-size:1.15rem;margin:0;flex:1 1 100%}
-select,button,textarea{font:inherit;color:inherit}
-select{padding:10px 12px;border:2px solid var(--line);border-radius:10px;background:var(--card);flex:1}
+select,button,textarea,input{font:inherit;color:inherit}
+select{padding:10px 12px;border:2px solid var(--line);border-radius:10px;background:var(--card);flex:1 1 100%}
 label.sp{display:flex;align-items:center;gap:8px}
 input[type=checkbox]{width:24px;height:24px;accent-color:var(--acc)}
-#log{flex:1;overflow-y:auto;padding:8px 16px;display:flex;flex-direction:column;gap:10px}
+#app{display:flex;flex-direction:column;flex:1;min-height:0}
+.tools{display:flex;gap:8px;padding:0 16px 8px;flex-wrap:wrap}
+.tools button{flex:1 1 140px}
+#camPanel{padding:0 16px 8px}
+video{width:100%;max-height:34vh;border-radius:12px;background:#000;object-fit:contain}
+#log{flex:1;min-height:180px;overflow-y:auto;padding:8px 16px;display:flex;flex-direction:column;gap:10px}
 .msg{padding:12px 14px;border-radius:14px;max-width:92%;white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid var(--line)}
 .me{align-self:flex-end;background:var(--me)}
 .ai{align-self:flex-start;background:var(--card)}
 .error{color:var(--err);border-color:var(--err)}
 .empty{color:var(--mute);margin:auto;text-align:center;padding:0 24px}
-form{padding:10px 16px 16px;display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line)}
+form{padding:10px 16px 8px;display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line)}
 #preview{display:none;align-items:center;gap:10px}
 #preview img{height:56px;border-radius:8px;border:1px solid var(--line)}
-.row{display:flex;gap:8px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
 textarea{flex:1;min-height:52px;max-height:140px;resize:vertical;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:var(--card)}
+input[type=password],input[type=text]{width:100%;padding:12px;border:2px solid var(--line);border-radius:12px;background:var(--card)}
 button{min-height:52px;padding:0 16px;border-radius:12px;border:2px solid var(--line);background:var(--card);cursor:pointer}
 button.main{background:var(--acc);color:var(--accfg);border-color:var(--acc);font-weight:700}
+button[aria-pressed="true"]{border-color:var(--acc);outline:2px solid var(--acc)}
 button:disabled{opacity:.55;cursor:wait}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .sr{position:absolute;left:-9999px}
+details{margin:0 16px 16px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--card)}
+summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}
+details .row{margin:8px 0}
+details p{color:var(--mute);font-size:.9rem;margin:6px 0}
+#gate{padding:16px}
 </style>
 </head>
 <body>
@@ -40,68 +53,146 @@ button:disabled{opacity:.55;cursor:wait}
   <label class="sr" for="mode">Mod</label>
   <select id="mode">
     <option value="gorme">Fotoğraf anlatıcı (görme engelliler için)</option>
+    <option value="egitim">Eğitim asistanı (matematik, geometri, formül)</option>
     <option value="genel">Genel sohbet</option>
   </select>
   <label class="sp"><input type="checkbox" id="speak" checked> Sesli oku</label>
+  <label class="sp"><input type="checkbox" id="socratic"> Öğretmen modu (ipucu ver)</label>
 </header>
 
-<main id="log" aria-live="polite" aria-label="Konuşma">
-  <p class="empty" id="empty">Bir fotoğraf seç veya mesaj yaz.</p>
-</main>
+<section id="gate" hidden>
+  <p id="gmsg">Devam etmek için erişim kodunu gir.</p>
+  <label class="sr" for="code">Erişim kodu</label>
+  <input id="code" type="password" placeholder="Erişim kodu" autocomplete="off">
+  <p></p>
+  <button id="enter" class="main" style="width:100%">Giriş yap</button>
+</section>
 
-<form id="f">
-  <div id="preview"><img id="thumb" alt="Seçilen fotoğraf"><button type="button" id="rm">Fotoğrafı kaldır</button></div>
-  <div class="row">
-    <label class="sr" for="text">Mesajın</label>
-    <textarea id="text" placeholder="Mesaj yaz (fotoğrafla birlikte soru da sorabilirsin)"></textarea>
+<div id="app">
+  <div class="tools">
+    <button type="button" id="mic" aria-pressed="false">Sesle komut veya soru</button>
+    <button type="button" id="camBtn">Kamerayı aç</button>
   </div>
-  <div class="row">
-    <input type="file" id="file" accept="image/*" hidden>
-    <button type="button" id="pick">Fotoğraf seç</button>
-    <button class="main" id="send" type="submit" style="flex:1">Gönder</button>
+
+  <div id="camPanel" hidden>
+    <video id="vid" playsinline muted autoplay aria-label="Kamera görüntüsü"></video>
+    <div class="row" style="margin-top:8px">
+      <button type="button" id="snap" class="main" style="flex:1 1 140px">Şimdi bak</button>
+      <button type="button" id="autoBtn" aria-pressed="false" style="flex:1 1 140px">Otomatik bakma: kapalı</button>
+    </div>
+    <div class="row">
+      <label class="sr" for="every">Otomatik bakma aralığı</label>
+      <select id="every">
+        <option value="20">Her 20 saniyede kontrol et</option>
+        <option value="30" selected>Her 30 saniyede kontrol et</option>
+        <option value="60">Her 60 saniyede kontrol et</option>
+      </select>
+    </div>
   </div>
-</form>
+
+  <main id="log" aria-live="off" aria-label="Konuşma">
+    <p class="empty" id="empty">Bir fotoğraf seç, kamerayı aç veya mesaj yaz.</p>
+  </main>
+
+  <form id="f">
+    <div id="preview"><img id="thumb" alt="Seçilen fotoğraf"><button type="button" id="rm">Fotoğrafı kaldır</button></div>
+    <div class="row">
+      <label class="sr" for="text">Mesajın</label>
+      <textarea id="text" placeholder="Mesaj yaz (fotoğrafla birlikte soru da sorabilirsin)"></textarea>
+    </div>
+    <div class="row">
+      <input type="file" id="file" accept="image/*" hidden>
+      <button type="button" id="pick">Fotoğraf seç</button>
+      <button class="main" id="send" type="submit" style="flex:1">Gönder</button>
+    </div>
+  </form>
+
+  <details>
+    <summary>Öğrenme hafızası ve komutlar</summary>
+    <div class="row">
+      <button type="button" id="mStruggle">Bu konuda zorlandım</button>
+      <button type="button" id="mTopics">Zorlandığım konular</button>
+      <button type="button" id="mQuiz">Tekrar testi yap</button>
+      <button type="button" id="mClear">Hafızayı sil</button>
+    </div>
+    <p>Hafıza yalnızca bu cihazın tarayıcısında saklanır, sunucuya kaydedilmez.</p>
+    <p><strong>Sesli komutlar:</strong> tekrar oku, dur, yavaş oku, hızlı oku, kamerayı aç, kamerayı kapat, şimdi bak, otomatik bak, otomatik kapat, üçüncü soruyu açıkla, zorlandım, zorlandığım konular, tekrar testi, öğretmen modu aç, eğitim modu, görme modu, sohbet modu, komutlar. Başka bir şey söylersen soru olarak gönderilir.</p>
+    <p><strong>Klavye:</strong> Alt+M mikrofon, Alt+R tekrar oku, Alt+S sesi durdur, Alt+C kameradan bak.</p>
+  </details>
+</div>
 
 <script>
 const $ = id => document.getElementById(id);
 const log = $("log"), text = $("text"), send = $("send");
-let image = null, history = [], busy = false;
+let image = null, history = [], busy = false, last = "", CODE = "", rate = 0.95;
+let stream = null, autoTimer = null, lastSig = null, autoCount = 0;
+const MAX_AUTO = 40, TH = 14;
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+try { CODE = localStorage.getItem("code") || ""; } catch (e) {}
 
-function add(cls, t){
+const HELP = "Komutlar: tekrar oku, dur, yavaş oku, hızlı oku, kamerayı aç, kamerayı kapat, şimdi bak, " +
+  "otomatik bak, otomatik kapat, üçüncü soruyu açıkla, zorlandım, zorlandığım konular, tekrar testi, " +
+  "öğretmen modu aç, eğitim modu, görme modu, sohbet modu. Başka bir şey söylersen soru olarak gönderilir.";
+
+function speakRaw(t) {
+  if (!("speechSynthesis" in window) || !t) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(t);
+  u.lang = "tr-TR"; u.rate = rate;
+  const v = speechSynthesis.getVoices().find(v => v.lang && v.lang.toLowerCase().startsWith("tr"));
+  if (v) u.voice = v;
+  speechSynthesis.speak(u);
+}
+function say(t) { if ($("speak").checked) speakRaw(t); }
+function syncLive() { log.setAttribute("aria-live", $("speak").checked ? "off" : "polite"); }
+$("speak").onchange = syncLive; syncLive();
+
+function add(cls, t) {
   const e = $("empty"); if (e) e.remove();
   const d = document.createElement("div");
   d.className = "msg " + cls; d.textContent = t;
   log.appendChild(d); log.scrollTop = log.scrollHeight;
   return d;
 }
-
-function say(t){
-  if (!$("speak").checked || !("speechSynthesis" in window)) return;
-  speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(t);
-  u.lang = "tr-TR";
-  const v = speechSynthesis.getVoices().find(v => v.lang && v.lang.toLowerCase().startsWith("tr"));
-  if (v) u.voice = v;
-  speechSynthesis.speak(u);
+function setBusy(b) {
+  busy = b; send.disabled = b; $("snap").disabled = b;
+  send.textContent = b ? "Düşünüyor…" : "Gönder";
 }
 
-// Fotoğrafı en uzun kenarı 1024 px olacak şekilde küçült: büyük istek ve limit hatalarını önler.
-function shrink(file){
+function lock(msg) {
+  CODE = "";
+  try { localStorage.removeItem("code"); } catch (e) {}
+  stopAuto(); closeCam();
+  $("gate").hidden = false; $("app").hidden = true;
+  $("gmsg").textContent = msg; speakRaw(msg);
+}
+function unlock() { $("gate").hidden = true; $("app").hidden = false; }
+fetch("/needs-code").then(r => r.json()).then(d => {
+  if (d.need && !CODE) lock("Devam etmek için erişim kodunu gir.");
+}).catch(() => {});
+$("enter").onclick = () => {
+  const c = $("code").value.trim(); if (!c) return;
+  CODE = c; try { localStorage.setItem("code", c); } catch (e) {}
+  $("code").value = ""; unlock(); speakRaw("Giriş yapıldı.");
+};
+$("code").addEventListener("keydown", e => { if (e.key === "Enter") $("enter").click(); });
+
+function toJpeg(src, w, h, max, q) {
+  const s = Math.min(1, max / Math.max(w, h));
+  const c = document.createElement("canvas");
+  c.width = Math.round(w * s); c.height = Math.round(h * s);
+  c.getContext("2d").drawImage(src, 0, 0, c.width, c.height);
+  return c.toDataURL("image/jpeg", q);
+}
+function shrink(file) {
   return new Promise((ok, fail) => {
     const url = URL.createObjectURL(file), img = new Image();
-    img.onload = () => {
-      const s = Math.min(1, 1024 / Math.max(img.width, img.height));
-      const c = document.createElement("canvas");
-      c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
-      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-      URL.revokeObjectURL(url);
-      ok(c.toDataURL("image/jpeg", 0.82));
-    };
+    img.onload = () => { const d = toJpeg(img, img.width, img.height, 1024, 0.82); URL.revokeObjectURL(url); ok(d); };
     img.onerror = () => { URL.revokeObjectURL(url); fail(new Error("Fotoğraf açılamadı.")); };
     img.src = url;
   });
 }
-
 $("pick").onclick = () => $("file").click();
 $("file").onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
@@ -113,42 +204,237 @@ $("file").onchange = async e => {
 };
 $("rm").onclick = () => { image = null; $("preview").style.display = "none"; };
 
+async function ask(o) {
+  if (busy) return null;
+  setBusy(true);
+  const t = (o.text || "").trim();
+  const mode = o.mode || $("mode").value;
+  if (!o.hideMe) add("me", o.label !== undefined ? o.label : (o.image ? "[Fotoğraf] " : "") + t);
+  const wait = o.hide ? null : add("ai", "…");
+  const payload = {
+    mode, text: t, image: o.image || null,
+    history: o.nohistory ? [] : history,
+    socratic: $("socratic").checked, live: !!o.live
+  };
+  try {
+    const r = await fetch("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Code": CODE },
+      body: JSON.stringify(payload)
+    });
+    const d = await r.json().catch(() => ({}));
+    if (r.status === 401) { if (wait) wait.remove(); lock("Erişim kodu yanlış. Tekrar dene."); return null; }
+    if (!r.ok) throw new Error(d.error || "Bir hata oluştu (" + r.status + ").");
+    if (wait) wait.textContent = d.reply;
+    if (mode !== "konu") {
+      history.push({ role: "user", content: (payload.image ? "[Fotoğraf gönderildi] " : "") + t });
+      history.push({ role: "assistant", content: d.reply });
+      history = history.slice(-8);
+      last = d.reply;
+      if (!o.quiet) say(d.reply);
+    }
+    log.scrollTop = log.scrollHeight;
+    return d.reply;
+  } catch (x) {
+    const m = x.message === "Failed to fetch"
+      ? "Sunucuya ulaşılamadı. Sunucu uyanıyor olabilir, 30 saniye sonra tekrar dene."
+      : x.message;
+    const el = wait || add("ai", "");
+    el.className = "msg ai error"; el.textContent = m;
+    say(m);
+    if (o.live) stopAuto();
+    return null;
+  } finally {
+    setBusy(false);
+  }
+}
+
 $("f").onsubmit = async e => {
   e.preventDefault();
   if (busy) return;
   const t = text.value.trim();
   if (!t && !image) return;
-  busy = true; send.disabled = true; send.textContent = "Düşünüyor…";
-  const mode = $("mode").value;
-  add("me", (image ? "[Fotoğraf] " : "") + t);
-  const payload = { mode, text: t, image, history };
+  const img = image;
   text.value = ""; image = null; $("preview").style.display = "none";
-  const wait = add("ai", "…");
-  try {
-    const r = await fetch("/api/chat", {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload)
-    });
-    const d = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(d.error || "Bir hata oluştu (" + r.status + ").");
-    wait.textContent = d.reply;
-    history.push({ role: "user", content: (payload.image ? "[Fotoğraf gönderildi] " : "") + t });
-    history.push({ role: "assistant", content: d.reply });
-    history = history.slice(-10);
-    say(d.reply);
-  } catch (x) {
-    wait.className = "msg ai error";
-    wait.textContent = x.message === "Failed to fetch"
-      ? "Sunucuya ulaşılamadı. Sunucu uyanıyor olabilir, 30 saniye sonra tekrar dene."
-      : x.message;
-  } finally {
-    busy = false; send.disabled = false; send.textContent = "Gönder";
-    log.scrollTop = log.scrollHeight;
-  }
+  await ask({ text: t, image: img });
 };
-
 $("mode").onchange = () => { history = []; };
+
+async function openCam() {
+  if (stream) return true;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    add("ai error", "Bu tarayıcı kamerayı desteklemiyor veya bağlantı güvenli değil.");
+    say("Kamera desteklenmiyor."); return false;
+  }
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
+    const v = $("vid"); v.srcObject = stream; await v.play();
+    $("camPanel").hidden = false; $("camBtn").textContent = "Kamerayı kapat";
+    say("Kamera açıldı."); return true;
+  } catch (e) {
+    stream = null;
+    const m = "Kameraya izin verilmedi veya kamera açılamadı.";
+    add("ai error", m); say(m); return false;
+  }
+}
+function closeCam() {
+  stopAuto();
+  if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+  $("vid").srcObject = null; $("camPanel").hidden = true; $("camBtn").textContent = "Kamerayı aç";
+}
+$("camBtn").onclick = () => { if (stream) { closeCam(); say("Kamera kapandı."); } else openCam(); };
+
+async function snap() {
+  if (busy) return;
+  if (!stream) { if (!(await openCam())) return; await sleep(900); }
+  const v = $("vid");
+  if (!v.videoWidth) { say("Kamera henüz hazır değil."); return; }
+  const img = toJpeg(v, v.videoWidth, v.videoHeight, 1024, 0.8);
+  const t = text.value.trim(); text.value = "";
+  await ask({ text: t, image: img, label: "[Kamera karesi] " + t });
+}
+$("snap").onclick = snap;
+
+function sig() {
+  const v = $("vid");
+  const c = sig.c || (sig.c = document.createElement("canvas"));
+  c.width = c.height = 16;
+  const x = c.getContext("2d", { willReadFrequently: true });
+  x.drawImage(v, 0, 0, 16, 16);
+  const d = x.getImageData(0, 0, 16, 16).data, a = [];
+  for (let i = 0; i < d.length; i += 4) a.push((d[i] + d[i + 1] + d[i + 2]) / 3);
+  return a;
+}
+function diff(a, b) { let s = 0; for (let i = 0; i < a.length; i++) s += Math.abs(a[i] - b[i]); return s / a.length; }
+
+async function tick() {
+  if (busy || document.hidden || !stream) return;
+  const v = $("vid"); if (!v.videoWidth) return;
+  const s = sig();
+  if (lastSig && diff(lastSig, s) < TH) return;
+  lastSig = s; autoCount++;
+  await ask({ text: "", image: toJpeg(v, v.videoWidth, v.videoHeight, 768, 0.7), live: true, mode: "gorme", hideMe: true });
+  if (autoCount >= MAX_AUTO && autoTimer) {
+    stopAuto();
+    const m = "Otomatik bakma " + MAX_AUTO + " kareden sonra durdu. Kotayı korumak için.";
+    add("ai", m); say(m);
+  }
+}
+function startAuto() {
+  if (!stream || autoTimer) return;
+  lastSig = null; autoCount = 0;
+  autoTimer = setInterval(tick, Number($("every").value) * 1000);
+  $("autoBtn").textContent = "Otomatik bakma: açık"; $("autoBtn").setAttribute("aria-pressed", "true");
+  say("Otomatik bakma açık. Görüntü değişince anlatacağım.");
+  tick();
+}
+function stopAuto() {
+  if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
+  $("autoBtn").textContent = "Otomatik bakma: kapalı"; $("autoBtn").setAttribute("aria-pressed", "false");
+}
+$("autoBtn").onclick = () => { autoTimer ? (stopAuto(), say("Otomatik bakma kapandı.")) : startAuto(); };
+$("every").onchange = () => { if (autoTimer) { stopAuto(); startAuto(); } };
+
+function memLoad() { try { return JSON.parse(localStorage.getItem("mem") || "{}"); } catch (e) { return {}; } }
+function memSave(m) { try { localStorage.setItem("mem", JSON.stringify(m)); } catch (e) {} }
+function topList() {
+  const t = memLoad().topics || {};
+  return Object.entries(t).sort((a, b) => b[1].n - a[1].n).map(([k]) => k);
+}
+async function saveStruggle() {
+  if (!history.length) { const m = "Önce bir soru üzerinde çalışalım, sonra zorlandığını söyle."; add("ai", m); say(m); return; }
+  const r = await ask({ mode: "konu", text: "Bu konuşmada çalışılan konunun adı nedir?", hide: true, hideMe: true, quiet: true });
+  if (!r) return;
+  const topic = r.replace(/["'.\n]/g, "").trim().slice(0, 60);
+  if (!topic) return;
+  const m = memLoad(); m.topics = m.topics || {};
+  const old = m.topics[topic] || { n: 0 };
+  m.topics[topic] = { n: old.n + 1, last: new Date().toISOString().slice(0, 10) };
+  memSave(m);
+  const msg = "Kaydettim: " + topic + ".";
+  add("ai", msg); say(msg);
+}
+function readTopics() {
+  const l = topList();
+  const msg = l.length ? "Zorlandığın konular: " + l.join(", ") + "." : "Henüz kayıtlı bir konu yok. Zorlandığında 'zorlandım' de.";
+  add("ai", msg); say(msg);
+}
+async function quiz() {
+  const l = topList().slice(0, 3);
+  if (!l.length) { readTopics(); return; }
+  await ask({
+    mode: "egitim", nohistory: true, label: "Tekrar testi",
+    text: "Öğrencinin zorlandığı konular: " + l.join(", ") + ". Bu konulardan üç kısa tekrar sorusu hazırla. " +
+      "Soruları tek tek sor: ilk soruyu şimdi sor ve cevabımı bekle."
+  });
+}
+function clearMem() {
+  if (!confirm("Kayıtlı konular silinsin mi?")) return;
+  try { localStorage.removeItem("mem"); } catch (e) {}
+  const m = "Hafıza silindi."; add("ai", m); say(m);
+}
+$("mStruggle").onclick = saveStruggle;
+$("mTopics").onclick = readTopics;
+$("mQuiz").onclick = quiz;
+$("mClear").onclick = clearMem;
+
+const ORD = { birinci: 1, ikinci: 2, üçüncü: 3, dördüncü: 4, beşinci: 5, altıncı: 6, yedinci: 7, sekizinci: 8, dokuzuncu: 9, onuncu: 10 };
+function qnum(s) {
+  const m = s.match(/(\d+)\s*soru/);
+  if (m) return +m[1];
+  for (const k in ORD) if (s.includes(k + " soru")) return ORD[k];
+  return 0;
+}
+async function route(raw) {
+  const s = raw.toLocaleLowerCase("tr").replace(/[.,!?;:]/g, " ").replace(/\s+/g, " ").trim();
+  const has = re => re.test(s);
+  if (has(/^(dur|sus|sesi durdur|sessiz)$/)) { speechSynthesis.cancel(); return; }
+  if (has(/tekrar (oku|söyle|dinlet)|bir daha (oku|söyle)/)) { speakRaw(last || "Henüz okunacak bir şey yok."); return; }
+  if (has(/yavaş (oku|konuş)/)) { rate = 0.75; speakRaw("Yavaş okuyorum."); return; }
+  if (has(/hızlı (oku|konuş)/)) { rate = 1.3; speakRaw("Hızlı okuyorum."); return; }
+  if (has(/normal (hızda )?(oku|konuş)/)) { rate = 0.95; speakRaw("Normal hızda okuyorum."); return; }
+  if (has(/kamera(yı)? kapat/)) { closeCam(); say("Kamera kapandı."); return; }
+  if (has(/kamera(yı)? aç/)) { await openCam(); return; }
+  if (has(/otomatik.*(kapat|durdur|bırak)/)) { stopAuto(); say("Otomatik bakma kapandı."); return; }
+  if (has(/otomatik/)) { if (await openCam()) { await sleep(600); startAuto(); } return; }
+  if (has(/şimdi bak|fotoğraf çek|ne görüyorsun|çevremi anlat/)) { await snap(); return; }
+  if (has(/öğretmen modu (aç|açık)/)) { $("socratic").checked = true; speakRaw("Öğretmen modu açık."); return; }
+  if (has(/öğretmen modu (kapat|kapalı)/)) { $("socratic").checked = false; speakRaw("Öğretmen modu kapalı."); return; }
+  if (has(/(eğitim|ders) modu/)) { $("mode").value = "egitim"; history = []; speakRaw("Eğitim modu."); return; }
+  if (has(/(görme|fotoğraf) modu/)) { $("mode").value = "gorme"; history = []; speakRaw("Görme modu."); return; }
+  if (has(/(sohbet|genel) modu/)) { $("mode").value = "genel"; history = []; speakRaw("Sohbet modu."); return; }
+  if (has(/zorlandım|zorlanıyorum|zor buldum/)) { await saveStruggle(); return; }
+  if (has(/zorlandığım konular|konularım/)) { readTopics(); return; }
+  if (has(/tekrar testi|beni test et|test yap/)) { await quiz(); return; }
+  if (has(/^(komutlar|yardım)$/)) { speakRaw(HELP); return; }
+  const n = qnum(s);
+  if (n) { await ask({ text: n + ". soruyu tekrar, adım adım açıkla." }); return; }
+  await ask({ text: raw });
+}
+function listen() {
+  if (!SR) return;
+  speechSynthesis.cancel();
+  const r = new SR(); r.lang = "tr-TR"; r.interimResults = false; r.maxAlternatives = 1;
+  $("mic").textContent = "Dinliyorum…"; $("mic").setAttribute("aria-pressed", "true");
+  r.onresult = e => { const t = e.results[0][0].transcript; add("me", "[Ses] " + t); route(t); };
+  r.onerror = () => { speakRaw("Seni duyamadım."); };
+  r.onend = () => { $("mic").textContent = "Sesle komut veya soru"; $("mic").setAttribute("aria-pressed", "false"); };
+  r.start();
+}
+if (SR) $("mic").onclick = listen; else $("mic").hidden = true;
+
+document.addEventListener("keydown", e => {
+  if (!e.altKey) return;
+  const k = e.code;
+  if (k === "KeyM") { e.preventDefault(); listen(); }
+  else if (k === "KeyR") { e.preventDefault(); speakRaw(last); }
+  else if (k === "KeyS") { e.preventDefault(); speechSynthesis.cancel(); }
+  else if (k === "KeyC") { e.preventDefault(); snap(); }
+});
+
 if ("speechSynthesis" in window) speechSynthesis.getVoices();
+document.addEventListener("visibilitychange", () => { if (document.hidden) speechSynthesis.cancel(); });
 </script>
 </body>
 </html>
+<!-- Coded by Erensi -->
